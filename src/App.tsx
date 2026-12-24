@@ -59,6 +59,7 @@ function detectClientDevice(): DevicePlatform {
 // Try the API Worker first, then the older address. A missing Worker or a
 // static site answers with an error or non-JSON, so move on to the next one.
 const SEARCH_ENDPOINTS = [
+  "/api/search",
   "https://goat-search-api.liilsev.workers.dev/api/search",
   "https://goat-search-engine.liilsev.workers.dev/api/search",
 ];
