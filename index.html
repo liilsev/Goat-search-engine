@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Goat Search — Sure-Footed Web Search</title>
+    <meta name="description" content="Sure-footed web search powered by live citations, concise answers, and alpine curiosity." />
+    <meta property="og:title" content="Goat Search" />
+    <meta property="og:description" content="Sure-footed web search powered by live citations, concise answers, and alpine curiosity." />
+    <meta property="og:type" content="website" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#eef4fc" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#080d16" media="(prefers-color-scheme: dark)" />
+    <meta name="admob-app-id" content="ca-app-pub-3574808366120506~8335480428" />
+    <meta name="admob-ad-unit-id" content="ca-app-pub-3574808366120506/8063951446" />
+    <script
+      async
+      src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3574808366120506"
+      crossorigin="anonymous"
+    ></script>
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('goat_theme');
+          var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          if (saved === 'dark' || (!saved && prefersDark)) {
+            document.documentElement.classList.add('dark');
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body class="bg-canvas text-ink antialiased selection:bg-accent/20 selection:text-ink">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+

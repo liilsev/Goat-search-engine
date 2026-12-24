@@ -1,0 +1,6 @@
+{
+  "name": "Goat Search",
+  "description": "Sure-footed web search powered by live citations, concise answers, and alpine curiosity.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
