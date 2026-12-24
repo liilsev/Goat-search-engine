@@ -1,3 +1,5 @@
+import { proxyImage, runSearch } from "./meta";
+
 export interface Env {
   DB: D1Database;
   CRAWL_SECRET: string;
@@ -152,6 +154,28 @@ async function seed(env: Env) {
   }
 }
 
+async function searchOwnIndex(env: Env, query: string) {
+  const q = query.trim().slice(0, 160);
+  const terms = q.split(/\s+/).filter(Boolean).slice(0, 8);
+  if (q.length < 2 || !terms.length) return [];
+  const where = terms.map(() => "(title LIKE ? OR description LIKE ? OR body LIKE ?)").join(" AND ");
+  const binds = terms.flatMap(t => { const v = "%" + t.replace(/[%_]/g, "") + "%"; return [v,v,v]; });
+  const rows = await env.DB.prepare(
+    `SELECT url,title,host,description,substr(body,1,360) AS snippet FROM pages WHERE ${where} ORDER BY ` +
+    "(CASE WHEN title LIKE ? THEN 5 ELSE 0 END + CASE WHEN description LIKE ? THEN 2 ELSE 0 END) DESC,indexed_at DESC LIMIT 10"
+  ).bind(...binds, "%" + q + "%", "%" + q + "%").all<{
+    url: string; title: string; host: string; description: string; snippet: string;
+  }>();
+  return rows.results.map(row => ({
+    url: row.url,
+    title: row.title || row.host,
+    domain: row.host,
+    pathLabel: new URL(row.url).pathname || "/",
+    snippet: row.description || row.snippet || "",
+    sourceType: "web",
+  }));
+}
+
 async function handle(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
   if (request.method === "OPTIONS") return new Response(null, { headers: cors });
@@ -161,49 +185,40 @@ async function handle(request: Request, env: Env): Promise<Response> {
     return json({ name: "Goat Search", engine: "independent-d1-index", indexedPages: count?.count ?? 0 });
   }
 
+  if (url.pathname === "/api/img" && request.method === "GET") return proxyImage(url);
+
   if (url.pathname === "/api/search" && (request.method === "GET" || request.method === "POST")) {
-    let payload: { query?: string; mode?: string; page?: number } = {};
+    let body: Record<string, unknown> = {
+      query: url.searchParams.get("q") || "",
+      mode: url.searchParams.get("mode") || "all",
+      page: Number(url.searchParams.get("page") || 1),
+    };
     if (request.method === "POST") {
       try {
-        payload = await request.json() as typeof payload;
+        body = await request.json() as Record<string, unknown>;
       } catch {
         return json({ error: "Invalid JSON request body" }, 400);
       }
     }
-    const q = (payload.query || url.searchParams.get("q") || "").trim().slice(0, 160);
-    const mode = payload.mode || url.searchParams.get("mode") || "all";
-    const page = Math.max(1, Number(payload.page || url.searchParams.get("page") || 1));
-    const limit = 30;
-    if (q.length < 2) {
-      return json({
-        query: q, mode, page, hasNextPage: false, answer: "",
-        sources: [], images: [], videos: [], books: [], apps: [],
-        searchQueries: [], relatedQueries: [],
-      });
+    let status = 200;
+    let data: any = {};
+    const res = {
+      status(code: number) { status = code; return res; },
+      json(value: unknown) { data = value; return res; },
+    };
+    await runSearch({ body, headers: { "user-agent": request.headers.get("User-Agent") || "" } }, res);
+
+    // Add matches from Goat's own index below the web results.
+    if (status === 200 && data.page === 1 && (data.mode === "all" || data.mode === "goat")) {
+      try {
+        const seen = new Set(data.sources.map((x: { url: string }) => x.url.replace(/\/$/, "")));
+        let id = data.sources.reduce((max: number, x: { id: number }) => Math.max(max, x.id), 0);
+        for (const own of await searchOwnIndex(env, data.query)) {
+          if (!seen.has(own.url.replace(/\/$/, ""))) data.sources.push({ ...own, id: ++id });
+        }
+      } catch { /* the web results still work if the index fails */ }
     }
-    const terms = q.split(/\s+/).filter(Boolean).slice(0, 8);
-    const where = terms.map(() => "(title LIKE ? OR description LIKE ? OR body LIKE ?)").join(" AND ");
-    const binds = terms.flatMap(t => { const v = "%" + t.replace(/[%_]/g, "") + "%"; return [v,v,v]; });
-    const rows = await env.DB.prepare(
-      `SELECT url,title,host,description,substr(body,1,360) AS snippet,indexed_at FROM pages WHERE ${where} ORDER BY ` +
-      "(CASE WHEN title LIKE ? THEN 5 ELSE 0 END + CASE WHEN description LIKE ? THEN 2 ELSE 0 END) DESC,indexed_at DESC LIMIT ?"
-    ).bind(...binds, "%" + q + "%", "%" + q + "%", limit).all<{
-      url: string; title: string; host: string; description: string; snippet: string;
-    }>();
-    const sources = rows.results.map((row, index) => ({
-      id: index + 1,
-      url: row.url,
-      title: row.title || row.host,
-      domain: row.host,
-      pathLabel: new URL(row.url).pathname || "/",
-      snippet: row.description || row.snippet || "",
-      sourceType: "web",
-    }));
-    return json({
-      query: q, mode, page, hasNextPage: false, answer: "",
-      sources, images: [], videos: [], books: [], apps: [],
-      searchQueries: [], relatedQueries: [],
-    });
+    return json(data, status);
   }
 
   if (url.pathname === "/api/crawl" && request.method === "POST") {
