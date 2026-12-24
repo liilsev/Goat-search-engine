@@ -1,0 +1,15 @@
+name = "goat-search-api"
+main = "worker.ts"
+compatibility_date = "2026-12-24"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "goat-search-index"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+
+[triggers]
+crons = ["*/15 * * * *"]
+
+[vars]
+CRAWL_BATCH_SIZE = "5"
+SEED_URLS = "https://www.wikipedia.org/,https://developer.mozilla.org/,https://www.gnu.org/"
