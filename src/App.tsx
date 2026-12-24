@@ -217,7 +217,7 @@ export default function App() {
       const timeoutId = window.setTimeout(() => controller.abort(), 16000);
 
       try {
-        const response = await fetch("/api/search", {
+        const response = await fetch("https://goat-search-engine.liilsev.workers.dev/api/search", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ query: q, mode: targetMode, page: 1, device }),
@@ -291,7 +291,7 @@ export default function App() {
     loadMoreAbortRef.current = controller;
 
     try {
-      const response = await fetch("/api/search", {
+      const response = await fetch("https://goat-search-engine.liilsev.workers.dev/api/search", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -390,7 +390,7 @@ export default function App() {
       const started = performance.now();
 
       try {
-        const response = await fetch("/api/search", {
+        const response = await fetch("https://goat-search-engine.liilsev.workers.dev/api/search", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
