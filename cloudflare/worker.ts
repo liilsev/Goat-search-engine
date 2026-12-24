@@ -161,18 +161,49 @@ async function handle(request: Request, env: Env): Promise<Response> {
     return json({ name: "Goat Search", engine: "independent-d1-index", indexedPages: count?.count ?? 0 });
   }
 
-  if (url.pathname === "/api/search" && request.method === "GET") {
-    const q = (url.searchParams.get("q") || "").trim().slice(0, 160);
-    const limit = Math.min(30, Math.max(1, Number(url.searchParams.get("limit") || 10)));
-    if (q.length < 2) return json({ query: q, results: [], total: 0 });
-    const terms = q.split(/\s+/).filter(Boolean).slice(0, 8);
+  if (url.pathname === "/api/search" && (request.method === "GET" || request.method === "POST")) {
+    let payload: { query?: string; mode?: string; page?: number } = {};
+    if (request.method === "POST") {
+      try {
+        payload = await request.json() as typeof payload;
+      } catch {
+        return json({ error: "Invalid JSON request body" }, 400);
+      }
+    }
+    const q = (payload.query || url.searchParams.get("q") || "").trim().slice(0, 160);
+    const mode = payload.mode || url.searchParams.get("mode") || "all";
+    const page = Math.max(1, Number(payload.page || url.searchParams.get("page") || 1));
+    const limit = 30;
+    if (q.length < 2) {
+      return json({
+        query: q, mode, page, hasNextPage: false, answer: "",
+        sources: [], images: [], videos: [], books: [], apps: [],
+        searchQueries: [], relatedQueries: [],
+      });
+    }
+    const terms = q.split(/\\s+/).filter(Boolean).slice(0, 8);
     const where = terms.map(() => "(title LIKE ? OR description LIKE ? OR body LIKE ?)").join(" AND ");
     const binds = terms.flatMap(t => { const v = "%" + t.replace(/[%_]/g, "") + "%"; return [v,v,v]; });
     const rows = await env.DB.prepare(
       `SELECT url,title,host,description,substr(body,1,360) AS snippet,indexed_at FROM pages WHERE ${where} ORDER BY ` +
       "(CASE WHEN title LIKE ? THEN 5 ELSE 0 END + CASE WHEN description LIKE ? THEN 2 ELSE 0 END) DESC,indexed_at DESC LIMIT ?"
-    ).bind(...binds, "%" + q + "%", "%" + q + "%", limit).all();
-    return json({ query: q, total: rows.results.length, results: rows.results });
+    ).bind(...binds, "%" + q + "%", "%" + q + "%", limit).all<{
+      url: string; title: string; host: string; description: string; snippet: string;
+    }>();
+    const sources = rows.results.map((row, index) => ({
+      id: index + 1,
+      url: row.url,
+      title: row.title || row.host,
+      domain: row.host,
+      pathLabel: new URL(row.url).pathname || "/",
+      snippet: row.description || row.snippet || "",
+      sourceType: "web",
+    }));
+    return json({
+      query: q, mode, page, hasNextPage: false, answer: "",
+      sources, images: [], videos: [], books: [], apps: [],
+      searchQueries: [], relatedQueries: [],
+    });
   }
 
   if (url.pathname === "/api/crawl" && request.method === "POST") {
