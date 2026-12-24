@@ -1,0 +1,27 @@
+CREATE TABLE IF NOT EXISTS pages (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  url TEXT NOT NULL UNIQUE,
+  host TEXT NOT NULL,
+  title TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  body TEXT NOT NULL DEFAULT '',
+  indexed_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_pages_host ON pages(host);
+CREATE INDEX IF NOT EXISTS idx_pages_title ON pages(title);
+
+CREATE TABLE IF NOT EXISTS crawl_queue (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  url TEXT NOT NULL UNIQUE,
+  host TEXT NOT NULL,
+  depth INTEGER NOT NULL DEFAULT 0,
+  next_fetch INTEGER NOT NULL DEFAULT 0,
+  status TEXT NOT NULL DEFAULT 'pending'
+);
+CREATE INDEX IF NOT EXISTS idx_queue_due ON crawl_queue(status, next_fetch);
+
+CREATE TABLE IF NOT EXISTS host_state (
+  host TEXT PRIMARY KEY,
+  last_crawl INTEGER NOT NULL DEFAULT 0,
+  robots TEXT NOT NULL DEFAULT ''
+);
