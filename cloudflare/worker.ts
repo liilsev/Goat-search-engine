@@ -181,7 +181,7 @@ async function handle(request: Request, env: Env): Promise<Response> {
         searchQueries: [], relatedQueries: [],
       });
     }
-    const terms = q.split(/\\s+/).filter(Boolean).slice(0, 8);
+    const terms = q.split(/\s+/).filter(Boolean).slice(0, 8);
     const where = terms.map(() => "(title LIKE ? OR description LIKE ? OR body LIKE ?)").join(" AND ");
     const binds = terms.flatMap(t => { const v = "%" + t.replace(/[%_]/g, "") + "%"; return [v,v,v]; });
     const rows = await env.DB.prepare(
