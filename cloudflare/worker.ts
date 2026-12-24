@@ -117,7 +117,7 @@ async function crawlOne(env: Env): Promise<boolean> {
     }
     const type = response.headers.get("content-type") || "";
     if (!response.ok || !type.includes("text/html")) throw new Error("Not an HTML page");
-    const html = (await response.text()).slice(0, 1000000);
+    const html = (await response.text()).slice(0, 200000);
     const title = (html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] || target.hostname)
       .replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim().slice(0, 300);
     const description = html.match(/<meta\s+name=["']description["']\s+content=["']([^"']*)/i)?.[1]?.slice(0, 500) || "";
@@ -224,6 +224,8 @@ export default {
   fetch: handle,
   async scheduled(_event: ScheduledEvent, env: Env, ctx: ExecutionContext) {
     ctx.waitUntil((async () => {
+      // Requeue pages left in 'working' by a run that was cut off.
+      await env.DB.prepare("UPDATE crawl_queue SET status='pending' WHERE status='working'").run();
       await seed(env);
       const batch = Math.min(10, Math.max(1, Number(env.CRAWL_BATCH_SIZE || 5)));
       for (let i = 0; i < batch; i++) if (!await crawlOne(env)) break;

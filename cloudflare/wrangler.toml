@@ -12,4 +12,4 @@ crons = ["*/15 * * * *"]
 
 [vars]
 CRAWL_BATCH_SIZE = "5"
-SEED_URLS = "https://www.wikipedia.org/,https://developer.mozilla.org/,https://www.gnu.org/"
+SEED_URLS = "https://en.wikipedia.org/wiki/Main_Page,https://developer.mozilla.org/en-US/docs/Web,https://www.gnu.org/,https://docs.python.org/3/,https://www.bbc.com/news,https://www.nasa.gov/,https://www.britannica.com/,https://github.blog/,https://stackoverflow.blog/,https://www.nationalgeographic.com/"
