@@ -56,6 +56,29 @@ function detectClientDevice(): DevicePlatform {
   return "other";
 }
 
+// Try the API Worker first, then the older address. A missing Worker or a
+// static site answers with an error or non-JSON, so move on to the next one.
+const SEARCH_ENDPOINTS = [
+  "https://goat-search-api.liilsev.workers.dev/api/search",
+  "https://goat-search-engine.liilsev.workers.dev/api/search",
+];
+
+async function fetchSearch(init: RequestInit): Promise<Response> {
+  let lastError: unknown = new Error("Search service is unavailable.");
+  for (const endpoint of SEARCH_ENDPOINTS) {
+    try {
+      const response = await fetch(endpoint, init);
+      const type = response.headers.get("content-type") || "";
+      if (response.ok && type.includes("application/json")) return response;
+      lastError = new Error(`Search service is unavailable (HTTP ${response.status}).`);
+    } catch (err) {
+      if (init.signal?.aborted) throw err;
+      lastError = err;
+    }
+  }
+  throw lastError;
+}
+
 export default function App() {
   const device = useMemo<DevicePlatform>(() => detectClientDevice(), []);
   const [view, setView] = useState<"home" | "results">("home");
@@ -217,7 +240,7 @@ export default function App() {
       const timeoutId = window.setTimeout(() => controller.abort(), 16000);
 
       try {
-        const response = await fetch("https://goat-search-engine.liilsev.workers.dev/api/search", {
+        const response = await fetchSearch({
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ query: q, mode: targetMode, page: 1, device }),
@@ -291,7 +314,7 @@ export default function App() {
     loadMoreAbortRef.current = controller;
 
     try {
-      const response = await fetch("https://goat-search-engine.liilsev.workers.dev/api/search", {
+      const response = await fetchSearch({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -390,7 +413,7 @@ export default function App() {
       const started = performance.now();
 
       try {
-        const response = await fetch("https://goat-search-engine.liilsev.workers.dev/api/search", {
+        const response = await fetchSearch({
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
