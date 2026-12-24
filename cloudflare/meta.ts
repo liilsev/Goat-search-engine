@@ -1,5 +1,7 @@
 // Web, news, image, video and book search, ported from ../server.ts
 
+import { GoogleGenAI } from "@google/genai";
+
 const VALID_MODES = new Set(["all", "images", "videos", "news", "books", "goat"]);
 
 type SearchMode = "all" | "images" | "videos" | "news" | "books" | "goat";
@@ -1772,8 +1774,11 @@ export async function proxyImage(requestUrl: URL): Promise<Response> {
     }
 }
 
-export async function runSearch(req: any, res: any) {
-  const ai: any = null; // AI overview is off on the Worker
+export async function runSearch(req: any, res: any, apiKey?: string) {
+  // The AI overview needs the GEMINI_API_KEY secret on the Worker.
+  const ai = apiKey
+    ? new GoogleGenAI({ apiKey, httpOptions: { headers: { "User-Agent": "aistudio-build" } } })
+    : null;
     try {
       const rawQuery = typeof req.body?.query === "string" ? req.body.query.trim() : "";
       if (!rawQuery) {
@@ -1868,7 +1873,7 @@ export async function runSearch(req: any, res: any) {
         req.body?.device,
         String(req.headers["user-agent"] || "")
       );
-      const includeInlineMedia: boolean = false;
+      const includeInlineMedia = page === 1 && (mode === "all" || mode === "goat");
       const [webPack, inlineImagesRes, inlineVideosRes, storeApps] = await Promise.all([
         collectAllWebResults(rawQuery, mode, page),
         includeInlineMedia

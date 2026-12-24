@@ -3,6 +3,7 @@ import { proxyImage, runSearch } from "./meta";
 export interface Env {
   DB: D1Database;
   CRAWL_SECRET: string;
+  GEMINI_API_KEY?: string;
   SEED_URLS?: string;
   CRAWL_BATCH_SIZE?: string;
 }
@@ -206,7 +207,7 @@ async function handle(request: Request, env: Env): Promise<Response> {
       status(code: number) { status = code; return res; },
       json(value: unknown) { data = value; return res; },
     };
-    await runSearch({ body, headers: { "user-agent": request.headers.get("User-Agent") || "" } }, res);
+    await runSearch({ body, headers: { "user-agent": request.headers.get("User-Agent") || "" } }, res, env.GEMINI_API_KEY);
 
     // Add matches from Goat's own index below the web results.
     if (status === 200 && data.page === 1 && (data.mode === "all" || data.mode === "goat")) {
