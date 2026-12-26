@@ -22,10 +22,8 @@ import {
   Sun,
   X,
 } from "lucide-react";
-import { ADMOB_CONFIG, SEARCH_MODES, SPONSOR_ADS } from "../data/curated";
+import { SEARCH_MODES } from "../data/curated";
 import { GoatLogo } from "./GoatLogo";
-import { InlineAdSlot } from "./InlineAdSlot";
-import { SponsoredResult } from "./SponsoredResult";
 import type {
   DevicePlatform,
   FollowUpEntry,
@@ -202,7 +200,6 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
 
   const primaryEntry = entries[0] ?? null;
   const latestEntry = entries[entries.length - 1] ?? null;
-  const railAd = SPONSOR_ADS[0];
 
   useEffect(() => {
     const sentinel = loadMoreRef.current;
@@ -465,8 +462,6 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
                 </span>
               </div>
 
-              {(mode === "all" || mode === "goat") && <SponsoredResult query={activeQuery} />}
-
               {/* IMAGES TAB */}
               {mode === "images" && (
                 primaryEntry.images.length === 0 ? (
@@ -530,13 +525,6 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
                     {primaryEntry.videos.map((vid, vidIdx) => {
                       const failed = failedMedia[`vid-${vid.id}`];
                       const saved = bookmarkedUrls.has(vid.url);
-                      const adOffset = vidIdx - ADMOB_CONFIG.firstAfterIndex;
-                      const showAdAfter =
-                        adOffset >= 0 &&
-                        adOffset % ADMOB_CONFIG.interval === 0 &&
-                        Math.floor(adOffset / ADMOB_CONFIG.interval) < ADMOB_CONFIG.maxSlots &&
-                        vidIdx < primaryEntry.videos.length - 1;
-                      const slotIndex = Math.floor(adOffset / ADMOB_CONFIG.interval);
                       return (
                         <React.Fragment key={vid.url}>
                         <li className="py-4">
@@ -642,15 +630,6 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
                             </button>
                           </div>
                         </li>
-                        {showAdAfter && (
-                          <li key={`vid-ad-${slotIndex}`} className="list-none">
-                            <InlineAdSlot
-                              slotIndex={slotIndex}
-                              query={activeQuery}
-                              onViewSponsor={onGoHome}
-                            />
-                          </li>
-                        )}
                         </React.Fragment>
                       );
                     })}
@@ -1297,36 +1276,15 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
                       );
                     };
 
-                    const renderSourceItemsWithAds = (items: SearchSource[], baseIndex: number) =>
-                      items.map((src, idx) => {
-                        const globalIdx = baseIndex + idx;
-                        const adOffset = globalIdx - ADMOB_CONFIG.firstAfterIndex;
-                        const showAdAfter =
-                          adOffset >= 0 &&
-                          adOffset % ADMOB_CONFIG.interval === 0 &&
-                          Math.floor(adOffset / ADMOB_CONFIG.interval) < ADMOB_CONFIG.maxSlots &&
-                          idx < items.length - 1;
-                        const slotIndex = Math.floor(adOffset / ADMOB_CONFIG.interval);
-                        return (
-                          <React.Fragment key={src.url}>
-                            {renderSourceRow(src)}
-                            {showAdAfter && (
-                              <li key={`src-ad-${slotIndex}`} className="list-none">
-                                <InlineAdSlot
-                                  slotIndex={slotIndex}
-                                  query={activeQuery}
-                                  onViewSponsor={onGoHome}
-                                />
-                              </li>
-                            )}
-                          </React.Fragment>
-                        );
-                      });
+                    const renderSourceItems = (items: SearchSource[]) =>
+                      items.map((src) => (
+                        <React.Fragment key={src.url}>{renderSourceRow(src)}</React.Fragment>
+                      ));
 
                     if (!showInlineMedia) {
                       return (
                         <ul className="rounded-3xl glass-panel px-5 sm:px-6 divide-y divide-line">
-                          {renderSourceItemsWithAds(filteredSources, 0)}
+                          {renderSourceItems(filteredSources)}
                         </ul>
                       );
                     }
@@ -1343,7 +1301,7 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
                         {renderInlineVideos()}
                         {restSources.length > 0 && (
                           <ul className="divide-y divide-line">
-                            {renderSourceItemsWithAds(restSources, 3)}
+                            {renderSourceItems(restSources)}
                           </ul>
                         )}
                       </div>
@@ -1395,34 +1353,6 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
               </div>
             </div>
 
-            {/* Right Rail (Non-Visual Verticals Only) */}
-            {!isVisualVertical && (
-              <aside className="lg:col-span-4 space-y-6 lg:sticky lg:top-24">
-                {railAd && (
-                  <section className="rounded-3xl glass-panel p-5">
-                    <div className="flex items-center gap-1.5 text-[11px] text-ink-subtle mb-2">
-                      <span className="font-medium text-ink-muted">Ad</span>
-                      <span aria-hidden="true">·</span>
-                      <span>{railAd.sponsor}</span>
-                    </div>
-                    <p className="font-serif-editorial text-sm font-semibold text-ink leading-snug">
-                      {railAd.headline}
-                    </p>
-                    <p className="text-xs text-ink-muted mt-1.5 leading-relaxed">
-                      {railAd.copy}
-                    </p>
-                    <button
-                      type="button"
-                      onClick={onGoHome}
-                      className={`mt-3 inline-flex items-center gap-1 text-xs font-medium cursor-pointer ${LINK_BLUE}`}
-                    >
-                      <span>See sponsor details</span>
-                      <ExternalLink className="w-3 h-3" aria-hidden="true" />
-                    </button>
-                  </section>
-                )}
-              </aside>
-            )}
           </div>
         ) : null}
       </main>
