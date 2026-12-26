@@ -25,6 +25,7 @@ import {
 import { ADMOB_CONFIG, SEARCH_MODES, SPONSOR_ADS } from "../data/curated";
 import { GoatLogo } from "./GoatLogo";
 import { InlineAdSlot } from "./InlineAdSlot";
+import { SponsoredResult } from "./SponsoredResult";
 import type {
   DevicePlatform,
   FollowUpEntry,
@@ -463,6 +464,8 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
                   {resultCount} {resultCount === 1 ? "result" : "results"}
                 </span>
               </div>
+
+              {(mode === "all" || mode === "goat") && <SponsoredResult query={activeQuery} />}
 
               {/* IMAGES TAB */}
               {mode === "images" && (
