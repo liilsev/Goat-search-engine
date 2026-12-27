@@ -12,6 +12,7 @@ This folder contains the first independent search backend. It does **not** query
 
 The Worker exposes:
 - `GET /api/health` — engine/index status
+- `GET /api/suggest?q=start` — suggestions from popular searches and indexed titles
 - `GET /api/search?q=your+query` — searches Goat's own D1 index
 - `POST /api/crawl` — authenticated crawl batch; send `Authorization: Bearer YOUR_SECRET`
 

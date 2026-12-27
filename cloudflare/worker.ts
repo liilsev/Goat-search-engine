@@ -1,4 +1,5 @@
 import { proxyImage, runSearch } from "./meta";
+import { recordSearch, suggest } from "./suggest";
 
 export interface Env {
   DB: D1Database;
@@ -186,6 +187,14 @@ async function handle(request: Request, env: Env): Promise<Response> {
     return json({ name: "Goat Search", engine: "independent-d1-index", indexedPages: count?.count ?? 0 });
   }
 
+  if (url.pathname === "/api/suggest" && request.method === "GET") {
+    try {
+      return json({ suggestions: await suggest(env.DB, url.searchParams.get("q") || "") });
+    } catch {
+      return json({ suggestions: [] });
+    }
+  }
+
   if (url.pathname === "/api/img" && request.method === "GET") return proxyImage(url);
 
   if (url.pathname === "/api/search" && (request.method === "GET" || request.method === "POST")) {
@@ -208,6 +217,11 @@ async function handle(request: Request, env: Env): Promise<Response> {
       json(value: unknown) { data = value; return res; },
     };
     await runSearch({ body, headers: { "user-agent": request.headers.get("User-Agent") || "" } }, res, env.GEMINI_API_KEY);
+
+    // Count the search, without anything about who made it, for suggestions.
+    if (status === 200 && data.page === 1 && data.mode === "all" && data.sources?.length) {
+      try { await recordSearch(env.DB, String(data.query || "")); } catch { /* search still works */ }
+    }
 
     // Add matches from Goat's own index below the web results.
     if (status === 200 && data.page === 1 && (data.mode === "all" || data.mode === "goat")) {

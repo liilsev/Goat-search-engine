@@ -20,6 +20,12 @@ CREATE TABLE IF NOT EXISTS crawl_queue (
 );
 CREATE INDEX IF NOT EXISTS idx_queue_due ON crawl_queue(status, next_fetch);
 
+CREATE TABLE IF NOT EXISTS queries (
+  q TEXT PRIMARY KEY,
+  hits INTEGER NOT NULL DEFAULT 0,
+  last_at INTEGER NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS host_state (
   host TEXT PRIMARY KEY,
   last_crawl INTEGER NOT NULL DEFAULT 0,
