@@ -4,6 +4,23 @@
 
 const MIN_HITS = 5;
 
+// Shown while real searches and the index are still small.
+const STARTERS = [
+  "weather today", "weather tunis", "news today", "football results", "football live", "champions league",
+  "premier league table", "la liga table", "esperance de tunis", "club africain", "etoile du sahel",
+  "tunisia news", "translate english to arabic", "translate french to english", "currency converter",
+  "euro to dinar", "dollar to dinar", "prayer times tunis", "bac results", "university orientation",
+  "jobs in tunisia", "recipes", "couscous recipe", "brik recipe", "movies 2026", "series 2026",
+  "music", "games for android", "android apps", "apk download", "iphone price", "samsung price",
+  "redmi note price", "laptop price", "cars for sale", "flights from tunis", "hotels in hammamet",
+  "hotels in djerba", "python tutorial", "javascript tutorial", "kotlin tutorial", "github",
+  "wikipedia", "youtube", "facebook", "instagram", "gmail", "google translate alternative",
+  "how to root android", "custom rom redmi note 13", "speed test", "calculator", "world time",
+  "health tips", "workout at home", "الطقس اليوم", "أخبار تونس", "مباريات اليوم", "أوقات الصلاة",
+  "ترجمة", "وصفات طبخ", "météo tunis", "actualités tunisie", "résultats bac", "offres d'emploi",
+  "match aujourd'hui",
+];
+
 const TABLE = `CREATE TABLE IF NOT EXISTS queries (
   q TEXT PRIMARY KEY,
   hits INTEGER NOT NULL DEFAULT 0,
@@ -43,7 +60,8 @@ export async function suggest(db: D1Database, raw: string): Promise<string[]> {
     "SELECT title AS text FROM pages WHERE title LIKE ? ESCAPE '\\' ORDER BY length(title) LIMIT 6"
   ).bind(like).all<{ text: string }>();
   const unique = new Map<string, string>();
-  for (const row of [...popular.results, ...titles.results]) {
+  const starters = STARTERS.filter(text => text.startsWith(q)).map(text => ({ text }));
+  for (const row of [...popular.results, ...starters, ...titles.results]) {
     const key = row.text.toLowerCase();
     if (!unique.has(key)) unique.set(key, row.text.slice(0, 80));
   }
